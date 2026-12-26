@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>お年玉の小銭帳</title>
+<meta name="claude:search" content="お年玉の小銭つかみ取りを管理する家庭用アプリ。箱の硬貨の枚数を年ごとに記録し、子供ごとのつかみ取り結果を入れると箱の残りが自動で減る。年齢×100円の袋の金額とルールのメモも見られる。朱色の見出しに硬貨の絵と10枚ずつの束が並び、下のボタンで3画面を切り替える。coin counter, otoshidama tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1110);--ink:light-dark(#2b1614,#fbeeea);--sub:light-dark(#76534e,#cba9a2);--line:light-dark(#ecdcd8,#432a27);--red:light-dark(#c4262b,#8f1b20);--act:light-dark(#b51f25,#ff9a8c);--field:light-dark(#fbf1ee,#2f1d1b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;padding-bottom:96px;font-variant-numeric:tabular-nums}
+.w{max-width:720px;margin:auto;padding-inline:16px}
+header{background:var(--red);color:#fff;padding-top:20px}
+h1{font-size:17px;font-weight:700;margin:0}
+h2{font-size:22px;font-weight:900;margin:0;line-height:1.3}
+#cap{margin:14px 0 0;font-weight:700}
+#total{font-size:clamp(46px,14vw,68px);font-weight:900;line-height:1.1;margin:0}
+#total small{font-size:.42em;margin-left:4px}
+#diff{margin:2px 0 16px;min-height:1.6em}
+#tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+#tabs button{flex:none;background:none;color:#fff;border-radius:12px 12px 0 0;padding:0 16px}
+#tabs [aria-pressed=true]{background:var(--bg);color:var(--ink)}
+#years{display:flex;align-items:center;justify-content:space-between;padding-bottom:12px}
+#years button{background:#fff;color:#b51f25}
+#years b{font-size:22px;font-weight:900}
+button{font:inherit;font-weight:700;min-height:44px;border:0;border-radius:12px;padding:0 16px;background:var(--field);color:var(--act);cursor:pointer;touch-action:manipulation}
+button:active{opacity:.7}button:disabled{opacity:.5}
+.main{background:var(--red);color:#fff}
+:focus-visible{outline:3px solid #e2a51c;outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}
+svg{display:block}
+#coins li{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+#coins svg{margin:auto}
+.yen{color:var(--sub);font-size:14px;margin-left:8px}
+.rolls{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.rolls i{height:14px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--a) 0 1.5px,var(--b) 1.5px 2px)}
+.n{text-align:right;font-size:28px;font-weight:900;line-height:1.15}
+.n small{font-size:14px;font-weight:700}.n span{display:block;font-size:14px;font-weight:500;color:var(--sub)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.note{color:var(--sub);margin:12px 0;font-size:15px}
+#kids>li{padding:18px 0;border-bottom:1px solid var(--line)}
+.kid{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.kid h2{overflow-wrap:anywhere}
+.kid button{flex:none}
+.sum{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:6px 0 0}
+.sum b{font-size:28px;font-weight:900;line-height:1.2;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 12px}
+.chips span{display:flex;align-items:center;gap:5px;font-weight:700}
+.bag{color:var(--sub);font-size:15px;margin:2px 0 10px}
+.wide{width:100%}
+#unitRow{display:flex;align-items:center;gap:8px;margin:20px 0 0}
+#unit{width:88px;text-align:right}
+#rules li{border-bottom:1px solid var(--line)}
+#rules .row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px;text-align:left;background:none;color:var(--ink);border-radius:0;padding:16px 0;font-size:18px;overflow-wrap:anywhere}
+#rules em{font-style:normal;font-size:15px;color:var(--act);flex:none}
+input,select{font:inherit;font-size:16px;min-height:44px;width:100%;border:1px solid var(--sub);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:2}
+nav div{display:grid;grid-template-columns:repeat(3,1fr);max-width:480px;margin:auto}
+nav a{display:grid;justify-items:center;gap:2px;padding:9px 0 8px;font-size:14px;font-weight:700;line-height:1.3;color:var(--sub);text-decoration:none}
+nav a[aria-current]{color:var(--act)}
+nav svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+nav a[aria-current] svg{fill:currentColor;fill-opacity:.18}
+dialog{width:min(480px,100vw);max-width:none;max-height:94dvh;border:0;border-radius:20px;background:var(--bg);color:var(--ink);padding:0;overflow:auto}
+@media(max-width:600px){dialog{margin:auto 0 0;border-radius:20px 20px 0 0}}
+dialog::backdrop{background:#2b1614aa}
+dialog h2{padding:18px 16px 4px}
+#fields{padding:0 16px 14px}
+#fields>label,.two label{display:block;margin-top:12px;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.step{display:grid;grid-template-columns:30px 50px 44px 1fr 44px 50px;gap:6px;align-items:center;margin-top:8px}
+.step svg{margin:auto}.step label{font-weight:700;white-space:nowrap}
+.step button{padding:0}.step input{text-align:center;font-size:20px;font-weight:700;padding:0;appearance:textfield;-moz-appearance:textfield}
+input::-webkit-inner-spin-button{appearance:none}
+.extra{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);font-weight:700}
+.foot{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px))}
+.foot .acts{margin-top:8px;flex-wrap:nowrap}.foot .main{flex:1}
+#sum{font-size:22px;font-weight:900;text-align:right;margin:0}#sum:empty{display:none}
+#err,#state{color:var(--act);font-weight:700;margin:12px 0}#err{margin:0 0 6px}#err:empty,#state:empty{display:none}
+#toast{position:fixed;inset:auto 0 calc(80px + env(safe-area-inset-bottom,0px));margin:auto;width:max-content;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;z-index:3;font-size:15px}
+#toast button{flex:none;background:none;color:inherit;text-decoration:underline;padding:0 4px}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <h1>お年玉の小銭帳</h1>
+  <div id="top"><p id="cap"></p><p id="total">…</p><p id="diff"></p></div>
+  <div id="tabs" role="group" aria-label="記録を選ぶ"></div>
+  <div id="years"><button id="prev">前の年</button><b id="yearNow"></b><button id="next">次の年</button></div>
+</div></header>
+<main class="w">
+  <p id="state" role="status">読み込み中です</p>
+  <section id="v-box">
+    <ul id="coins"></ul><p class="note" id="calc"></p>
+    <div class="acts"><button class="main" id="add">新しく数える</button><button id="edit" hidden>この記録を直す</button></div>
+  </section>
+  <section id="v-kids" hidden>
+    <ul id="kids"></ul><p class="note" id="kidNote"></p>
+    <div class="acts"><button id="addKid">子供を追加</button></div>
+    <div id="unitRow"><label for="unit">袋の金額は 年齢 ×</label><input id="unit" type="number" inputmode="numeric" min="0" step="10" value="100"><span>円</span></div>
+  </section>
+  <section id="v-rules" hidden>
+    <ul id="rules"></ul>
+    <div class="acts"><button id="addRule">ルールを追加</button></div>
+  </section>
+</main>
+<nav aria-label="画面の切り替え"><div>
+  <a href="#box"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 10h18v12H4zM2.5 6h21v4h-21z"/></svg>箱</a>
+  <a href="#kids"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="8.5" r="5"/><path d="M4 23c0-5 4-7.5 9-7.5s9 2.500 9 7.500z"/></svg>子供</a>
+  <a href="#rules"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 3h16v20H5zM9 9h8M9 13h8M9 17h5"/></svg>ルール</a>
+</div></nav>
+<div id="toast" role="status" hidden><span id="tmsg"></span><button id="undo">元に戻す</button></div>
+<dialog id="dlg" aria-labelledby="dt"><form id="form" novalidate>
+  <h2 id="dt"></h2><div id="fields"></div>
+  <div class="foot"><p id="err" role="alert"></p><p id="sum"></p>
+  <div class="acts"><button type="button" id="del">削除</button><button type="button" id="cancel">やめる</button><button class="main" id="save">保存</button></div></div>
+</form></dialog>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const yen=n=>n.toLocaleString('ja-JP');
+const sign=n=>n>0?'+'+yen(n):n<0?'−'+yen(-n):'±0';
+const num=v=>Math.max(0,Math.floor(Number(v)||0));
+
+// 額面, 直径mm, 明るい色, 暗い色, 穴
+const COINS=[[500,26.5,'#e6cf86','#a98a3a',0],[100,22.6,'#d9dcde','#8b9297',0],[50,21,'#d9dcde','#8b9297',1],[10,23.5,'#d08a5a','#8a4b28',0],[5,22,'#e3bd4c','#9a7620',1],[1,20,'#eceeef','#a9afb3',0]];
+const PH={start:'開始時点',now:'今の箱',end:'終了時点'};
+const sum=c=>COINS.reduce((t,[v])=>t+v*num(c?.[v]),0);
+const pcs=c=>COINS.reduce((t,[v])=>t+num(c?.[v]),0);
+const name=r=>num(r.year)+'年 '+(PH[r.phase]||'');
+
+let db=null,data={counts:[],kids:[],rules:[],grabs:[]},ready={},unit=100;
+let sel=null,year=null,view='box',draft=null,undo=null,timer=0;
+
+const has=(y,p)=>data.counts.some(x=>num(x.year)===y&&x.phase===p);
+const thisYear=()=>{const l=data.counts[data.counts.length-1],d=new Date();return l?num(l.year):d.getFullYear()+(d.getMonth()>5?1:0)};
+const kidsYear=()=>year??thisYear();
+// 1月1日時点の満年齢
+function age(b,y){const [Y,M,D]=String(b).split('-').map(Number);return Math.max(0,y-Y-(M===1&&D===1?0:1))||0}
+// 終了時点を数えるまでは、開始時点＋足した100円玉−つかんだ枚数を「今の箱」として見せる
+function recs(){
+  const out=[];
+  for(const r of data.counts){out.push(r);const y=num(r.year);
+    if(r.phase!=='start'||has(y,'end'))continue;
+    const G=data.grabs.filter(g=>num(g.year)===y);if(!G.length)continue;
+    const c={},over=[];
+    for(const [v] of COINS){const n=num(r.c?.[v])+G.reduce((t,g)=>t+(v===100?num(g.add):0)-num(g.c?.[v]),0);c[v]=Math.max(0,n);if(n<0)over.push(`${v}円玉が${-n}枚`)}
+    out.push({id:y+'-now',year:y,phase:'now',c,over})}
+  return out}
+
+function coin([v,d,a,b,h],k=1){const r=d,t=v>99?17:19;
+  return `<svg width="${d*2*k}" height="${d*2*k}" viewBox="${-r} ${-r} ${2*r} ${2*r}" aria-hidden="true"><circle r="${r}" fill="${b}"/><circle r="${r-1.5}" fill="${a}"/><circle r="${r-4}" fill="none" stroke="${b}" stroke-width=".8"/>`+
+  (h?`<circle r="4.5" fill="var(--bg)" stroke="${b}"/>${k<1?'':`<text y="-8" text-anchor="middle" font-size="10" font-weight="900" fill="#3a2a18">${v}</text>`}`:k<1?'':`<text y="${t*.36}" text-anchor="middle" font-size="${t}" font-weight="900" fill="#3a2a18">${v}</text>`)+'</svg>'}
+function rolls(n,a,b){n=Math.min(n,2000);let s='';for(;n>0;n-=10)s+=`<i style="width:${Math.min(n,10)*2}px;--a:${a};--b:${b}"></i>`;return s}
+const big=n=>`${yen(n)}<small>円</small>`;
+
+function draw(){
+  for(const v of ['box','kids','rules'])$('v-'+v).hidden=v!==view;
+  document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('tabs').hidden=view!=='box';$('years').hidden=view!=='kids';
+  if(view==='box')drawBox();if(view==='kids')drawKids();if(view==='rules')drawRules()}
+
+function drawBox(){
+  const L=recs(),i=L.findIndex(r=>r.id===sel),at=i<0?L.length-1:i,r=L[at],p=L[at-1];
+  $('edit').hidden=!r||r.phase==='now';
+  $('tabs').innerHTML=L.map((x,k)=>`<button data-id="${esc(x.id)}" aria-pressed="${k===at}">${esc(name(x))}</button>`).join('');
+  const on=$('tabs').querySelector('[aria-pressed=true]');if(on)$('tabs').scrollLeft+=on.getBoundingClientRect().right-$('tabs').getBoundingClientRect().right;
+  $('cap').textContent='箱の中身';
+  $('total').innerHTML=r||ready.counts?big(sum(r?.c)):'…';
+  $('diff').textContent=r?(p?`${name(p)}から ${sign(sum(r.c)-sum(p.c))}円`:'最初の記録'):ready.counts?'箱の小銭を数えて、最初の記録を入れてください。':'';
+  $('calc').textContent=r?.phase!=='now'?'':r.over.length?`箱の枚数より${r.over.join('、')}多くつかんだことになっています。開始時点の枚数か、結果を確かめてください。`:'開始時点の枚数から、つかみ取りの分を引いた計算です。数え直すときは「新しく数える」を押してください。';
+  $('coins').innerHTML=r?COINS.map(k=>{const v=k[0],n=num(r.c?.[v]);
+    return `<li>${coin(k)}<div><b>${v}円</b><span class="yen">${yen(v*n)}円</span><div class="rolls">${rolls(n,k[2],k[3])}</div></div><div class="n">${yen(n)}<small>枚</small>${p?`<span>${sign(n-num(p.c?.[v]))}</span>`:''}</div></li>`}).join(''):''}
+
+function drawKids(){
+  const y=kidsYear(),G=data.grabs.filter(g=>num(g.year)===y);
+  const K=[...data.kids,...G.filter(g=>!data.kids.some(k=>k.id===g.kid)).map(g=>({id:g.kid,name:g.name}))];
+  const got=G.reduce((t,g)=>t+sum(g.c),0),bags=data.kids.reduce((t,k)=>t+age(k.birth,y)*unit,0);
+  $('yearNow').textContent=y+'年';
+  $('cap').textContent='つかみ取りの合計';$('total').innerHTML=ready.grabs?big(got):'…';
+  $('diff').textContent=data.kids.length?`袋の分 ${yen(bags)}円と合わせて ${yen(got+bags)}円`:'';
+  $('kids').innerHTML=K.map(k=>{const g=G.find(g=>g.kid===k.id),old=data.grabs.find(g=>g.kid===k.id&&num(g.year)===y-1),a=k.birth?age(k.birth,y):null;
+    return `<li><div class="kid"><h2>${esc(k.name)}</h2>${k.birth?`<button data-kid="${esc(k.id)}" aria-label="${esc(k.name)}の名前と生年月日を直す">登録を直す</button>`:''}</div>`+
+    (a===null?'':`<p class="bag">${a}歳　袋に ${yen(a*unit)}円</p>`)+
+    (g?`<div class="sum"><span>${pcs(g.c)}枚${old?`、前の年より ${sign(sum(g.c)-sum(old.c))}円`:''}</span><b>${yen(sum(g.c))}円</b></div><div class="chips">${COINS.filter(([v])=>num(g.c?.[v])).map(c=>`<span>${coin(c,.42)}${c[0]}円×${num(g.c[c[0]])}</span>`).join('')}</div>${num(g.add)?`<p class="bag">引く前に100円玉を${num(g.add)}枚追加</p>`:''}<button class="wide" data-grab="${esc(k.id)}">結果を直す</button>`
+      :`<button class="main wide" data-grab="${esc(k.id)}">つかんだ結果を入れる</button>`)+'</li>'}).join('');
+  $('kidNote').textContent=!ready.kids?'':!data.kids.length?'子供の名前と生年月日を登録すると、ここから結果を入れられます。':`年齢は${y}年1月1日の満年齢です。`+(has(y,'start')||has(y,'end')?'':`${y}年の開始時点の枚数がないので、結果を入れても箱からは引かれません。`)}
+
+function drawRules(){
+  $('cap').textContent='';$('total').textContent='ルール';$('diff').textContent='';
+  $('rules').innerHTML=data.rules.map(x=>`<li><button class="row" data-rule="${esc(x.id)}"><span>${esc(x.text)}</span><em>直す</em></button></li>`).join('')||(ready.rules?'<li class="note">まだルールがありません。</li>':'')}
+
+const step=(k,label,aria,n,icon)=>`<div class="step">${icon||'<span></span>'}<label for="c${k}">${label}</label><button type="button" data-v="${k}" data-d="-1" aria-label="${aria}を1枚減らす">−</button><input id="c${k}" type="number" inputmode="numeric" min="0" value="${num(n)}"><button type="button" data-v="${k}" data-d="1" aria-label="${aria}を1枚増やす">＋</button><button type="button" data-v="${k}" data-d="10" aria-label="${aria}を10枚増やす">+10</button></div>`;
+const steps=c=>COINS.map(k=>step(k[0],k[0]+'円',k[0]+'円玉',c[k[0]],coin(k,.55))).join('');
+
+function open(d){draft=d;hideToast();$('err').textContent=$('sum').textContent='';$('del').hidden=!d.id;
+  if(d.kind==='counts'){$('dt').textContent=d.id?'記録を直す':'箱の小銭を数える';
+    $('fields').innerHTML=`<div class="two"><label>年<input id="fYear" type="number" inputmode="numeric" value="${esc(d.year)}"></label><label>時点<select id="fPhase"><option value="start">開始時点</option><option value="end">終了時点</option></select></label></div>`+steps(d.c);
+    $('fPhase').value=d.phase}
+  if(d.kind==='grabs'){$('dt').textContent=`${d.name}の${d.year}年の結果`;
+    $('fields').innerHTML=steps(d.c)+'<p class="extra">引く前に箱へ足した分</p>'+step('Add','100円','足した100円玉',d.add,coin(COINS[1],.55))}
+  if(d.kind==='kids'){$('dt').textContent=d.id?'登録を直す':'子供を追加';
+    $('fields').innerHTML=`<label>名前<input id="fName" value="${esc(d.name)}" autocomplete="off"></label><label>生年月日<input id="fBirth" type="date" value="${esc(d.birth)}"></label>`}
+  if(d.kind==='rules'){$('dt').textContent=d.id?'ルールを直す':'ルールを追加';
+    $('fields').innerHTML=`<label>内容<input id="fText" value="${esc(d.text)}" autocomplete="off"></label>`}
+  read();if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
+function read(){const d=draft;if(!d)return;
+  if(d.c){for(const [v] of COINS)d.c[v]=num($('c'+v).value);$('sum').textContent=`${yen(pcs(d.c))}枚 ${yen(sum(d.c))}円`}
+  if(d.kind==='counts'){d.year=$('fYear').value;d.phase=$('fPhase').value}
+  if(d.kind==='grabs')d.add=num($('cAdd').value);
+  if(d.kind==='kids'){d.name=$('fName').value;d.birth=$('fBirth').value}
+  if(d.kind==='rules')d.text=$('fText').value}
+const close=()=>{draft=null;$('dlg').close()};
+const fail=m=>{$('err').textContent=m};
+function hideToast(){clearTimeout(timer);$('toast').hidden=true;undo=null}
+function toast(m,back){hideToast();undo=back||null;$('undo').hidden=!back;$('tmsg').textContent=m;$('toast').hidden=false;timer=setTimeout(hideToast,back?8000:4000)}
+
+async function save(){read();const d=draft;if(!d)return;
+  let id=d.id||Date.now().toString(36)+Math.random().toString(36).slice(2,10),v,msg='保存しました';
+  if(d.kind==='counts'){const y=Number(d.year);if(!(y>=1990&&y<=2200&&y%1===0))return fail('年を西暦4桁で入れてください。');
+    id=y+'-'+d.phase;if(id!==d.id&&data.counts.some(r=>r.id===id))return fail(`${y}年 ${PH[d.phase]}の記録はもうあります。そちらを直してください。`);
+    v={year:y,phase:d.phase,c:{...d.c}}}
+  if(d.kind==='grabs'){if(!pcs(d.c))return fail('つかんだ枚数を入れてください。');
+    id=d.year+'-'+d.kid;v={year:d.year,kid:d.kid,name:d.name,c:{...d.c},add:num(d.add)};
+    msg=has(d.year,'end')?'保存しました。終了時点を数えてあるので、箱の枚数はそのままです':has(d.year,'start')?'保存しました。箱の枚数からも引きました':msg}
+  if(d.kind==='kids'){if(!d.name.trim()||!d.birth)return fail('名前と生年月日を入れてください。');v={name:d.name.trim(),birth:d.birth}}
+  if(d.kind==='rules'){if(!d.text.trim())return fail('内容を入れてください。');v={text:d.text.trim(),order:d.order??Date.now()}}
+  if(await write(async()=>{await db.doc(d.kind+'/'+id).set(v);if(d.id&&d.id!==id)await db.doc(d.kind+'/'+d.id).delete()})){
+    if(d.kind==='counts')sel=id;if(d.kind==='grabs')sel=has(d.year,'start')&&!has(d.year,'end')?d.year+'-now':null;
+    draw();toast(msg)}}
+async function write(f){if(!db){fail('保存先につながっていないので、保存できません。');return false}
+  $('save').disabled=$('del').disabled=true;
+  try{await f();close();return true}catch(e){fail('保存できませんでした。通信を確かめて、もう一度押してください。');return false}
+  finally{$('save').disabled=$('del').disabled=false}}
+async function remove(){const d=draft,path=d.kind+'/'+d.id,{id,...v}=data[d.kind].find(x=>x.id===d.id)||{};
+  if(!id)return close();
+  if(await write(()=>db.doc(path).delete())){draw();toast('削除しました',()=>db.doc(path).set(v))}}
+
+$('form').addEventListener('submit',e=>{e.preventDefault();if(!$('save').disabled)save()});
+$('form').addEventListener('input',read);
+$('cancel').onclick=close;$('del').onclick=remove;$('dlg').addEventListener('cancel',()=>{draft=null});
+$('undo').onclick=async()=>{const f=undo;hideToast();try{await f();toast('元に戻しました')}catch(e){toast('元に戻せませんでした。もう一度押してください',f)}};
+$('fields').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const i=$('c'+b.dataset.v);i.value=num(num(i.value)+Number(b.dataset.d));$('err').textContent='';read()});
+$('fields').addEventListener('focusin',e=>{if(e.target.type==='number')e.target.select()});
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){sel=b.dataset.id;draw()}};
+$('prev').onclick=()=>{year=Math.max(1990,kidsYear()-1);draw()};$('next').onclick=()=>{year=Math.min(2200,kidsYear()+1);draw()};
+$('add').onclick=()=>{if(!ready.counts||!ready.grabs)return;const L=recs(),l=L[L.length-1];open({kind:'counts',year:l?num(l.year)+(l.phase==='end'?1:0):thisYear(),phase:l&&l.phase!=='end'?'end':'start',c:{...l?.c}})};
+$('edit').onclick=()=>{const r=data.counts.find(r=>r.id===sel)||data.counts[data.counts.length-1];if(r)open({kind:'counts',id:r.id,year:r.year,phase:r.phase,c:{...r.c}})};
+$('addKid').onclick=()=>open({kind:'kids',name:'',birth:''});
+$('addRule').onclick=()=>open({kind:'rules',text:''});
+$('kids').onclick=e=>{const b=e.target.closest('button');if(!b||!ready.grabs)return;const k=data.kids.find(k=>k.id===(b.dataset.kid||b.dataset.grab));
+  if(b.dataset.kid)return k&&open({kind:'kids',...k});
+  const y=kidsYear(),g=data.grabs.find(g=>g.kid===b.dataset.grab&&num(g.year)===y);
+  open({kind:'grabs',year:y,kid:b.dataset.grab,add:0,...g,name:k?.name??g?.name??'',c:{...g?.c}})};
+$('rules').onclick=e=>{const b=e.target.closest('[data-rule]'),k=b&&data.rules.find(k=>k.id===b.dataset.rule);if(k)open({kind:'rules',...k})};
+$('unit').onchange=async()=>{const old=unit;unit=num($('unit').value);$('unit').value=unit;draw();try{if(!db)throw 0;await db.doc('settings/main').set({unit});toast('保存しました')}catch(e){unit=old;$('unit').value=old;draw();toast('金額を保存できませんでした')}};
+const route=()=>{const h=location.hash.slice(1);view=['box','kids','rules'].includes(h)?h:'box';draw()};
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+
+// Claudeの外で開いたときの保存先。この端末のブラウザの中だけに残る
+function localDB(){
+  const KEY='otoshidama-kozeni',all=()=>JSON.parse(localStorage.getItem(KEY)||'{}'),subs=[];
+  const put=f=>{const d=all();f(d);localStorage.setItem(KEY,JSON.stringify(d));subs.forEach(g=>g())};
+  const sub=g=>{subs.push(g);g()};
+  addEventListener('storage',e=>{if(e.key===KEY)subs.forEach(g=>g())});
+  return {collection:c=>({onSnapshot:f=>sub(()=>{const d=all();f({docs:Object.keys(d).filter(k=>k.startsWith(c+'/')).map(k=>({id:k.slice(c.length+1),data:()=>d[k]}))})})}),
+    doc:k=>({set:async v=>put(d=>{d[k]=v}),delete:async()=>put(d=>{delete d[k]}),onSnapshot:f=>sub(()=>{const d=all();f({exists:k in d,data:()=>d[k]})})})}}
+
+const ORDER={counts:(a,b)=>a.year-b.year||(a.phase==='end')-(b.phase==='end'),kids:(a,b)=>a.birth<b.birth?-1:1,rules:(a,b)=>a.order-b.order,grabs:(a,b)=>a.year-b.year};
+const start=d=>{if(d?.sel)sel=d.sel;if(d?.year)year=d.year;if(d?.draft)open(d.draft);draw()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({sel,year,draft}));
+route();
+hot?.ready?hot.ready(start):start(hot?.data);
+const slow=setTimeout(()=>{$('state').textContent='記録を読み込めていません。通信を確かめて、開き直してください。'},10000);
+(async()=>{
+  db=window.claude?await window.claude.use?.('db')??null:localDB();
+  if(!db){clearTimeout(slow);$('state').textContent='保存先につながりません。Claudeにサインインして開いてください。';return}
+  const bad=()=>{clearTimeout(slow);$('state').textContent='記録を読み込めませんでした。開き直してください。'};
+  for(const k of ['counts','kids','rules','grabs'])db.collection(k).onSnapshot(s=>{
+    data[k]=s.docs.map(x=>({...x.data(),id:x.id})).sort(ORDER[k]);
+    if(s.docs.length||!s.metadata?.fromCache)ready[k]=true;
+    if(ready.counts){clearTimeout(slow);$('state').textContent=''}draw()},bad);
+  db.doc('settings/main').onSnapshot(s=>{if(s.exists){unit=num(s.data().unit);if(document.activeElement!==$('unit'))$('unit').value=unit;draw()}},bad);
+})().catch(()=>{clearTimeout(slow);$('state').textContent='保存先につながりません。開き直してください。'});
+}
+</script>
+</body>
+</html>
