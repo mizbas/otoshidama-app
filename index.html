@@ -56,6 +56,7 @@ svg{display:block}
 .bag{color:var(--sub);font-size:15px;margin:2px 0 10px}
 .wide{width:100%}
 #unitRow{display:flex;align-items:center;gap:8px;margin:20px 0 0}
+#modeRow{display:block;margin-top:14px}#mode{max-width:280px;display:block;margin-top:4px}
 #unit{width:88px;text-align:right}
 #backup{margin-top:44px}
 #rules li{border-bottom:1px solid var(--line)}
@@ -105,6 +106,7 @@ input::-webkit-inner-spin-button{appearance:none}
     <ul id="kids"></ul><p class="note" id="kidNote"></p>
     <div class="acts"><button id="addKid">子供を追加</button></div>
     <div id="unitRow"><label for="unit">袋の金額は 年齢 ×</label><input id="unit" type="number" inputmode="numeric" min="0" step="10" value="100"><span>円</span></div>
+    <label id="modeRow">年齢の数え方<select id="mode"><option value="grade">学年でそろえる</option><option value="full">1月1日の満年齢</option></select></label>
   </section>
   <section id="v-rules" hidden>
     <ul id="rules"></ul>
@@ -143,14 +145,15 @@ const sum=c=>COINS.reduce((t,[v])=>t+v*num(c?.[v]),0);
 const pcs=c=>COINS.reduce((t,[v])=>t+num(c?.[v]),0);
 const name=r=>num(r.year)+'年 '+(PH[r.phase]||'');
 
-let db=null,data={counts:[],kids:[],rules:[],grabs:[]},ready={},unit=100;
+let db=null,data={counts:[],kids:[],rules:[],grabs:[]},ready={},unit=100,mode='grade';
 let sel=null,year=null,view='box',draft=null,undo=null,timer=0;
 
 const has=(y,p)=>data.counts.some(x=>num(x.year)===y&&x.phase===p);
 const thisYear=()=>{const l=data.counts[data.counts.length-1],d=new Date();return l?num(l.year):d.getFullYear()+(d.getMonth()>5?1:0)};
 const kidsYear=()=>year??thisYear();
-// 1月1日時点の満年齢
-function age(b,y){const [Y,M,D]=String(b).split('-').map(Number);return Math.max(0,y-Y-(M===1&&D===1?0:1))||0}
+// y年のお正月の年齢。grade: その学年のうちに迎える年齢（4月2日〜翌年4月1日生まれが同じ）。full: 1月1日時点の満年齢
+function age(b,y,m=mode){const [Y,M,D]=String(b).split('-').map(Number),md=M*100+D;return Math.max(0,y-Y-(md<=(m==='full'?101:401)?0:1))||0}
+const school=n=>n>=4&&n<=6?['年少','年中','年長'][n-4]:n>=7&&n<=12?'小'+(n-6):n>=13&&n<=15?'中'+(n-12):n>=16&&n<=18?'高'+(n-15):'';
 // 終了時点を数えるまでは、開始時点＋足した100円玉−つかんだ枚数を「今の箱」として見せる
 function recs(){
   const out=[];
@@ -195,10 +198,10 @@ function drawKids(){
   $('diff').textContent=data.kids.length?`袋の分 ${yen(bags)}円と合わせて ${yen(got+bags)}円`:'';
   $('kids').innerHTML=K.map(k=>{const g=G.find(g=>g.kid===k.id),old=data.grabs.find(g=>g.kid===k.id&&num(g.year)===y-1),a=k.birth?age(k.birth,y):null;
     return `<li><div class="kid"><h2>${esc(k.name)}</h2>${k.birth?`<button data-kid="${esc(k.id)}" aria-label="${esc(k.name)}の名前と生年月日を直す">登録を直す</button>`:''}</div>`+
-    (a===null?'':`<p class="bag">${a}歳　袋に ${yen(a*unit)}円</p>`)+
+    (a===null?'':`<p class="bag">${mode==='full'?`${a}歳`:`${school(a)?school(a)+'、':''}${a}歳の学年`}　袋に ${yen(a*unit)}円</p>`)+
     (g?`<div class="sum"><span>${pcs(g.c)}枚${old?`、前の年より ${sign(sum(g.c)-sum(old.c))}円`:''}</span><b>${yen(sum(g.c))}円</b></div><div class="chips">${COINS.filter(([v])=>num(g.c?.[v])).map(c=>`<span>${coin(c,.42)}${c[0]}円×${num(g.c[c[0]])}</span>`).join('')}</div>${num(g.add)?`<p class="bag">引く前に100円玉を${num(g.add)}枚追加</p>`:''}<button class="wide" data-grab="${esc(k.id)}">結果を直す</button>`
       :`<button class="main wide" data-grab="${esc(k.id)}">つかんだ結果を入れる</button>`)+'</li>'}).join('');
-  $('kidNote').textContent=!ready.kids?'':!data.kids.length?'子供の名前と生年月日を登録すると、ここから結果を入れられます。':`年齢は${y}年1月1日の満年齢です。`+(has(y,'start')||has(y,'end')?'':`${y}年の開始時点の枚数がないので、結果を入れても箱からは引かれません。`)}
+  $('kidNote').textContent=!ready.kids?'':!data.kids.length?'子供の名前と生年月日を登録すると、ここから結果を入れられます。':(mode==='full'?`年齢は${y}年1月1日の満年齢です。`:`年齢は${y}年4月1日までに迎える誕生日で数えます。早生まれでも、同じ学年なら同じ金額です。`)+(has(y,'start')||has(y,'end')?'':`${y}年の開始時点の枚数がないので、結果を入れても箱からは引かれません。`)}
 
 function drawRules(){
   $('cap').textContent='';$('total').textContent='ルール';$('diff').textContent='';
@@ -267,7 +270,10 @@ $('kids').onclick=e=>{const b=e.target.closest('button');if(!b||!ready.grabs)ret
   const y=kidsYear(),g=data.grabs.find(g=>g.kid===b.dataset.grab&&num(g.year)===y);
   open({kind:'grabs',year:y,kid:b.dataset.grab,add:0,...g,name:k?.name??g?.name??'',c:{...g?.c}})};
 $('rules').onclick=e=>{const b=e.target.closest('[data-rule]'),k=b&&data.rules.find(k=>k.id===b.dataset.rule);if(k)open({kind:'rules',...k})};
-$('unit').onchange=async()=>{const old=unit;unit=num($('unit').value);$('unit').value=unit;draw();try{if(!db)throw 0;await db.doc('settings/main').set({unit});toast('保存しました')}catch(e){unit=old;$('unit').value=old;draw();toast('金額を保存できませんでした')}};
+async function setting(u,m){const old=[unit,mode],put=(a,b)=>{unit=$('unit').value=a;mode=$('mode').value=b;draw()};put(u,m);
+  try{if(!db)throw 0;await db.doc('settings/main').set({unit,mode});toast('保存しました')}catch(e){put(...old);toast('設定を保存できませんでした')}}
+$('unit').onchange=()=>setting(num($('unit').value),mode);
+$('mode').onchange=()=>setting(unit,$('mode').value);
 const route=()=>{const h=location.hash.slice(1);view=['box','kids','rules'].includes(h)?h:'box';draw()};
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 
@@ -288,7 +294,7 @@ function clean(o){
     if(c==='grabs'&&yr(v.year)&&name(v.kid)&&name(v.name))ok[`grabs/${v.year}-${v.kid}`]={year:v.year,kid:v.kid,name:v.name,c:cs(v.c),add:num(v.add)};
     if(c==='kids'&&name(v.name)&&/^\d{4}-\d\d-\d\d$/.test(v.birth))ok[k]={name:v.name,birth:v.birth};
     if(c==='rules'&&name(v.text))ok[k]={text:v.text,order:Number(v.order)||0};
-    if(k==='settings/main')ok[k]={unit:num(v.unit)}}
+    if(k==='settings/main')ok[k]={unit:num(v.unit),mode:v.mode==='full'?'full':'grade'}}
   return ok}
 $('export').onclick=()=>{const d=new Date(),a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({app:'otoshidama-kozeni',data:db.dump()},null,1)],{type:'application/json'}));
   a.href=u;a.download=`お年玉の小銭帳-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000)};
@@ -313,7 +319,7 @@ const slow=setTimeout(()=>{$('state').textContent='記録を読み込めてい�
     data[k]=s.docs.map(x=>({...x.data(),id:x.id})).sort(ORDER[k]);
     if(s.docs.length||!s.metadata?.fromCache)ready[k]=true;
     if(ready.counts){clearTimeout(slow);$('state').textContent=''}draw()},bad);
-  db.doc('settings/main').onSnapshot(s=>{if(s.exists){unit=num(s.data().unit);if(document.activeElement!==$('unit'))$('unit').value=unit;draw()}},bad);
+  db.doc('settings/main').onSnapshot(s=>{if(s.exists){unit=num(s.data().unit);mode=$('mode').value=s.data().mode==='full'?'full':'grade';if(document.activeElement!==$('unit'))$('unit').value=unit;draw()}},bad);
 })().catch(()=>{clearTimeout(slow);$('state').textContent='保存先につながりません。開き直してください。'});
 }
 </script>
